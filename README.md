@@ -10,7 +10,7 @@
 - 按分类展示链接，滚动时自动高亮当前分类
 - 在线添加、编辑、删除链接，修改密码保护
 - 加载失败提示与重试，操作结果使用 Toast 提示
-- 键盘可操作，支持减少动态效果（`prefers-reduced-motion`）
+- 键盘可操作，引入 [googlechrome/modern-web-guidance](https://github.com/googlechrome/modern-web-guidance) 规范，支持减弱动态效果（`prefers-reduced-motion`）与系统高对比度模式（`forced-colors`）
 - 使用 Font Awesome 图标美化链接显示
 - 服务端校验分类、标题、网址与图标类名
 - 基于 Cloudflare Pages，部署简单，访问快速
@@ -121,9 +121,18 @@ KV 中的 `all_links` 一旦存在（包括空数组），就不会再回退到�
 ## 安全说明
 
 - 页面渲染使用 DOM API 与 `textContent`，不会把链接标题或图标当作 HTML 插入，避免 XSS
-- `_headers` 为站点配置了 CSP、`X-Content-Type-Options`、`X-Frame-Options` 等安全响应头
+- `_headers` 为站点配置了严格 CSP（含 `require-trusted-types-for 'script'`）、`Permissions-Policy`（含 `focus-without-user-activation=()`）、`X-Content-Type-Options`、`X-Frame-Options` 等安全响应头
 - CSP 允许从 cdnjs 加载 Font Awesome；如需更严格策略，可将其改为自托管
 - 编辑密码通过环境变量配置，请勿提交到仓库
+
+## 现代 Web 规范
+
+本项目引入了 Google Chrome 团队的 [Modern Web Guidance](https://github.com/googlechrome/modern-web-guidance) 作为前端工程、无障碍与安全核查标准（已通过 `legacy-scan` 扫描，0 项遗留模式），重点实践包括：
+
+- **无障碍与表单语义**：采用显式 `<label for>` 绑定表单控件，动态维护错误字段的 `aria-invalid` / `aria-describedby` 与状态播报，并提升输入框及按钮边框非文本对比度。
+- **动态效果与系统偏好适配**：按组件区分 `prefers-reduced-motion`（保留平滑透明度与色彩过渡，加载旋转降速至 `6s` 而非直接停止），并提供 `@media (forced-colors: active)` 高对比度模式样式。
+- **现代交互与移动端适配**：配置 `scroll-padding-top` 避免键盘焦点被粘性导航栏遮挡；横滑分类导航支持基于 `animation-timeline: scroll()` 的边缘渐隐提示（附带不支持浏览器下的滚动监听回退）；输入框采用 `max(1rem, 1em)` 避免 iOS Safari 自动放大，并适配 `@media (pointer: coarse)` 触控热区与 `dvh` 动态视口单位。
+- **加载与运行时防护**：使用 `<script src="script.js" defer>` 避免阻塞 HTML 解析，并在 `_headers` 中启用 Trusted Types（`require-trusted-types-for 'script'`）。
 
 ## 贡献
 
