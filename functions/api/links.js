@@ -16,9 +16,21 @@ const MAX_LINKS = 500;
 const MAX_TITLE_LENGTH = 60;
 const MAX_URL_LENGTH = 2048;
 
+const AUTH_WINDOW_MS = 60 * 1000;
+const AUTH_MAX_FAILURES = 5;
+const AUTH_LOCKOUT_MS = 60 * 1000;
+const MAX_TRACKED_IPS = 1000;
+
+const authAttempts = new Map();
+const textEncoder = new TextEncoder();
+
 const JSON_HEADERS = {
   'Content-Type': 'application/json; charset=utf-8',
   'Cache-Control': 'no-store',
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Cross-Origin-Resource-Policy': 'same-origin',
 };
 
 export async function onRequest(context) {
@@ -29,11 +41,15 @@ export async function onRequest(context) {
       return json(await getLinks(env));
     }
 
-    if (request.method === 'POST') {
-      return await handleSave(request, env);
-    }
+    if (request.method === 'POST' || request.method === 'DELETE') {
+      if (request.headers.get('Sec-Fetch-Site') === 'cross-site') {
+        return json({ error: '禁止跨站修改请求' }, 403);
+      }
 
-    if (request.method === 'DELETE') {
+      if (request.method === 'POST') {
+        return await handleSave(request, env);
+      }
+
       return await handleDelete(request, env);
     }
 
@@ -52,43 +68,50 @@ async function handleSave(request, env) {
   const { data, error } = await readJson(request);
   if (error) return error;
 
-  const authError = await verifyPassword(data?.password, env);
+  const authError = await verifyPassword(data.password, env, request);
   if (authError) return authError;
 
-  const normalized = normalizeLink(data?.link);
+  let originalUrl = null;
+  if (data.originalUrl !== undefined && data.originalUrl !== null && data.originalUrl !== '') {
+    originalUrl = normalizeUrl(data.originalUrl);
+    if (!originalUrl) {
+      return json({ error: '原链接地址格式无效' }, 400);
+    }
+  }
+
+  const normalized = normalizeLink(data.link);
   if (normalized.error) {
     return json({ error: normalized.error }, 400);
   }
 
   const links = await getLinks(env);
   const target = normalized.link.url;
-  const originalUrl = data?.originalUrl ? normalizeUrl(data.originalUrl) : null;
 
-  let index = originalUrl
-    ? links.findIndex((item) => normalizeUrl(item.url) === originalUrl)
-    : -1;
-
-  if (index === -1) {
-    index = links.findIndex((item) => normalizeUrl(item.url) === target);
-  }
-
-  if (index === -1 && links.length >= MAX_LINKS) {
-    return json({ error: `链接数量已达上限（${MAX_LINKS} 条）` }, 400);
-  }
-
-  if (index === -1) {
-    links.push(normalized.link);
-  } else {
-    const duplicate = links.findIndex(
-      (item, itemIndex) => itemIndex !== index && normalizeUrl(item.url) === target,
-    );
-
-    if (duplicate !== -1) {
-      links.splice(duplicate, 1);
+  if (originalUrl) {
+    const index = links.findIndex((item) => getNormalizedItemUrl(item) === originalUrl);
+    if (index === -1) {
+      return json({ error: '未找到要修改的原链接，可能已被删除，请刷新后重试' }, 404);
     }
 
-    const targetIndex = duplicate !== -1 && duplicate < index ? index - 1 : index;
-    links[targetIndex] = normalized.link;
+    const duplicate = links.findIndex(
+      (item, itemIndex) => itemIndex !== index && getNormalizedItemUrl(item) === target,
+    );
+    if (duplicate !== -1) {
+      return json({ error: '目标网址已存在，请更换网址或直接编辑对应链接' }, 409);
+    }
+
+    links[index] = normalized.link;
+  } else {
+    const existing = links.findIndex((item) => getNormalizedItemUrl(item) === target);
+    if (existing !== -1) {
+      return json({ error: '该网址已存在，如需修改请直接编辑原链接' }, 409);
+    }
+
+    if (links.length >= MAX_LINKS) {
+      return json({ error: `链接数量已达上限（${MAX_LINKS} 条）` }, 400);
+    }
+
+    links.push(normalized.link);
   }
 
   await putLinks(env, links);
@@ -103,16 +126,16 @@ async function handleDelete(request, env) {
   const { data, error } = await readJson(request);
   if (error) return error;
 
-  const authError = await verifyPassword(data?.password, env);
+  const authError = await verifyPassword(data.password, env, request);
   if (authError) return authError;
 
-  const target = normalizeUrl(data?.url);
+  const target = normalizeUrl(data.url);
   if (!target) {
     return json({ error: '缺少要删除的链接地址' }, 400);
   }
 
   const links = await getLinks(env);
-  const remaining = links.filter((item) => normalizeUrl(item.url) !== target);
+  const remaining = links.filter((item) => getNormalizedItemUrl(item) !== target);
 
   if (remaining.length === links.length) {
     return json({ error: '未找到该链接' }, 404);
@@ -123,6 +146,14 @@ async function handleDelete(request, env) {
 }
 
 async function readJson(request) {
+  const contentLength = request.headers.get('Content-Length');
+  if (contentLength !== null) {
+    const declaredBytes = Number(contentLength);
+    if (Number.isFinite(declaredBytes) && declaredBytes > MAX_BODY_BYTES) {
+      return { error: json({ error: '请求内容过大' }, 413) };
+    }
+  }
+
   let text;
 
   try {
@@ -131,38 +162,109 @@ async function readJson(request) {
     return { error: json({ error: '无法读取请求内容' }, 400) };
   }
 
-  if (text.length > MAX_BODY_BYTES) {
+  if (textEncoder.encode(text).byteLength > MAX_BODY_BYTES) {
     return { error: json({ error: '请求内容过大' }, 413) };
   }
 
+  let parsed;
   try {
-    return { data: text ? JSON.parse(text) : {} };
+    parsed = text ? JSON.parse(text) : {};
   } catch {
     return { error: json({ error: '请求格式不是有效的 JSON' }, 400) };
   }
+
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return { error: json({ error: '请求体必须是 JSON 对象' }, 400) };
+  }
+
+  return { data: parsed };
 }
 
-async function verifyPassword(input, env) {
-  if (!env.EDIT_PASSWORD) {
-    return json({ error: '服务端未配置 EDIT_PASSWORD 环境变量' }, 500);
+function getClientKey(request) {
+  const cfIp = request.headers.get('CF-Connecting-IP');
+  if (cfIp) return cfIp.trim();
+  const forwarded = request.headers.get('X-Forwarded-For');
+  if (forwarded) return forwarded.split(',')[0].trim() || 'local';
+  return 'local';
+}
+
+function checkRateLimit(clientKey, now) {
+  const record = authAttempts.get(clientKey);
+  if (!record) return null;
+
+  if (record.lockedUntil > now) {
+    const retryAfter = Math.max(1, Math.ceil((record.lockedUntil - now) / 1000));
+    return json(
+      { error: `密码错误次数过多，请 ${retryAfter} 秒后再试` },
+      429,
+      { 'Retry-After': String(retryAfter) },
+    );
   }
 
-  if (typeof input !== 'string' || input.length === 0 || input.length > 256) {
-    return json({ error: '密码错误' }, 401);
-  }
-
-  if (!(await safeEqual(input, env.EDIT_PASSWORD))) {
-    return json({ error: '密码错误' }, 401);
+  if (record.resetAt <= now) {
+    authAttempts.delete(clientKey);
   }
 
   return null;
 }
 
+function recordAuthFailure(clientKey, now) {
+  if (authAttempts.size >= MAX_TRACKED_IPS && !authAttempts.has(clientKey)) {
+    for (const [key, entry] of authAttempts) {
+      if (entry.resetAt <= now && entry.lockedUntil <= now) {
+        authAttempts.delete(key);
+      }
+      if (authAttempts.size < MAX_TRACKED_IPS) break;
+    }
+    if (authAttempts.size >= MAX_TRACKED_IPS) {
+      const oldestKey = authAttempts.keys().next().value;
+      if (oldestKey !== undefined) authAttempts.delete(oldestKey);
+    }
+  }
+
+  const existing = authAttempts.get(clientKey);
+  const record =
+    existing && existing.resetAt > now
+      ? existing
+      : { failures: 0, resetAt: now + AUTH_WINDOW_MS, lockedUntil: 0 };
+
+  record.failures += 1;
+  if (record.failures >= AUTH_MAX_FAILURES) {
+    record.lockedUntil = now + AUTH_LOCKOUT_MS;
+    record.resetAt = record.lockedUntil + AUTH_WINDOW_MS;
+  }
+
+  authAttempts.set(clientKey, record);
+}
+
+async function verifyPassword(input, env, request) {
+  if (!env.EDIT_PASSWORD) {
+    return json({ error: '服务端未配置 EDIT_PASSWORD 环境变量' }, 500);
+  }
+
+  const clientKey = getClientKey(request);
+  const now = Date.now();
+  const limited = checkRateLimit(clientKey, now);
+  if (limited) return limited;
+
+  if (typeof input !== 'string' || input.length === 0 || input.length > 256) {
+    recordAuthFailure(clientKey, now);
+    return json({ error: '密码错误' }, 401);
+  }
+
+  if (!(await safeEqual(input, env.EDIT_PASSWORD))) {
+    recordAuthFailure(clientKey, now);
+    return json({ error: '密码错误' }, 401);
+  }
+
+  authAttempts.delete(clientKey);
+  return null;
+}
+
 async function safeEqual(a, b) {
-  const encoder = new TextEncoder();
   const [hashA, hashB] = await Promise.all([
-    crypto.subtle.digest('SHA-256', encoder.encode(a)),
-    crypto.subtle.digest('SHA-256', encoder.encode(b)),
+    crypto.subtle.digest('SHA-256', textEncoder.encode(a)),
+    crypto.subtle.digest('SHA-256', textEncoder.encode(b)),
   ]);
 
   const viewA = new Uint8Array(hashA);
@@ -174,6 +276,11 @@ async function safeEqual(a, b) {
   }
 
   return difference === 0;
+}
+
+function getNormalizedItemUrl(item) {
+  if (!item || typeof item !== 'object') return null;
+  return normalizeUrl(item.url);
 }
 
 function normalizeLink(input) {
@@ -210,18 +317,32 @@ function normalizeLink(input) {
   return { link: { category, title, url, icon } };
 }
 
+function isValidHostname(hostname) {
+  if (!hostname) return false;
+  if (hostname === 'localhost') return true;
+  if (hostname.startsWith('[') && hostname.endsWith(']')) return true;
+  const labels = hostname.replace(/\.$/, '').split('.');
+  return labels.length >= 2 && labels.every(Boolean);
+}
+
 function normalizeUrl(value) {
   if (typeof value !== 'string') return null;
 
   let raw = value.trim();
-  if (!raw || raw.length > MAX_URL_LENGTH) return null;
+  if (!raw || raw.length > MAX_URL_LENGTH || raw.startsWith('//')) return null;
+
   if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(raw)) {
+    if (/^[a-z][a-z0-9+.-]*:(?!\d+(?:[/?#]|$))/i.test(raw)) {
+      return null;
+    }
     raw = `https://${raw}`;
   }
 
   try {
     const url = new URL(raw);
     if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+    if (url.username || url.password) return null;
+    if (!isValidHostname(url.hostname)) return null;
     return url.toString();
   } catch {
     return null;
@@ -240,7 +361,9 @@ async function getLinks(env) {
 
   try {
     const parsed = JSON.parse(stored);
-    return Array.isArray(parsed) ? parsed : getDefaultLinks();
+    return Array.isArray(parsed)
+      ? parsed.filter((item) => item && typeof item === 'object')
+      : getDefaultLinks();
   } catch {
     return getDefaultLinks();
   }
@@ -324,7 +447,7 @@ function getDefaultLinks() {
     { category: 'social', title: 'deno', url: 'https://deno.com/deploy', icon: 'fa-solid fa-d' },
     { category: 'social', title: 'surge', url: 'https://surge.sh/', icon: 'fa-brands fa-css' },
     { category: 'social', title: 'vercel', url: 'https://vercel.com/', icon: 'fa-solid fa-v' },
-    { category: 'social', title: 'netlify', url: 'https://www.netlify.com/', icon: 'fa-brands fa-n' },
+    { category: 'social', title: 'netlify', url: 'https://www.netlify.com/', icon: 'fa-solid fa-n' },
     { category: 'social', title: 'savefrom', url: 'https://zh.savefrom.net/', icon: 'fa-solid fa-share-from-square' },
     { category: 'social', title: 'apkmirror', url: 'https://www.apkmirror.com/', icon: 'fa-brands fa-android' },
     { category: 'social', title: 'Reddit', url: 'https://www.reddit.com', icon: 'fa-brands fa-reddit' },
@@ -419,7 +542,7 @@ function getDefaultLinks() {
     { category: 'tools', title: '免费域名isroot', url: 'https://isroot.in/', icon: 'fa-solid fa-cloud' },
     { category: 'tools', title: 'subeasy字幕', url: 'https://www.subeasy.ai/zh-CN', icon: 'fa-solid fa-closed-captioning' },
     { category: 'tools', title: '知识卡片', url: 'https://cardify.godsbee.com/', icon: 'fa-solid fa-credit-card' },
-    { category: 'tools', title: 'webhostmost网站托管', url: 'https://www.webhostmost.com/', icon: 'fa-solid fa-web-awesome' },
+    { category: 'tools', title: 'webhostmost网站托管', url: 'https://www.webhostmost.com/', icon: 'fa-brands fa-web-awesome' },
     { category: 'tools', title: 'edgeone', url: 'https://edgeone.ai/', icon: 'fa-brands fa-edge' },
     { category: 'tools', title: 'cyberpanel免费VPN', url: 'https://cyberpanel.net/', icon: 'fa-solid fa-graduation-cap' },
     { category: 'tools', title: 'Stormkit', url: 'https://www.stormkit.io/', icon: 'fa-solid fa-cloud' },

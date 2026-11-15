@@ -443,9 +443,15 @@ dialog {
   overflow-y: auto;
 }
 
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
 dialog::backdrop {
   background-color: rgba(0, 0, 0, 0.65);
   backdrop-filter: blur(3px);
+  overflow: hidden;
+  overscroll-behavior: contain;
 }
 
 dialog[open] {
@@ -509,12 +515,12 @@ dialog[open] {
 }
 
 .field input::placeholder {
-  color: #5f5f68;
+  color: #7c7c86;
 }
 
 .field input:focus,
 .field select:focus {
-  outline: none;
+  outline: 2px solid transparent;
   border-color: var(--primary);
   box-shadow: var(--focus-ring);
 }
@@ -522,7 +528,7 @@ dialog[open] {
 .hint {
   display: block;
   margin-top: 0.3rem;
-  color: #71717a;
+  color: #82828c;
   font-size: 0.75rem;
   font-weight: 400;
 }
@@ -579,7 +585,7 @@ dialog[open] {
 footer {
   padding: 1.5rem 1rem calc(1.5rem + var(--safe-bottom));
   border-top: 1px solid var(--border);
-  color: #71717a;
+  color: #82828c;
   text-align: center;
   font-size: 0.78rem;
 }
