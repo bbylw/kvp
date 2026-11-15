@@ -18,12 +18,14 @@ const state = {
 
 const els = {};
 let toastTimer = 0;
+let toastClearTimer = 0;
 let activeTargetId = '';
 let linksReady = false;
 let totalRenderedLinks = 0;
 let navLockId = '';
 let navLockTimer = 0;
 let refreshScrollSpy = () => {};
+let updateNavOverflow = () => {};
 
 document.addEventListener('DOMContentLoaded', init);
 
@@ -33,6 +35,7 @@ function init() {
   buildNavigation();
   bindEvents();
   observeSections();
+  observeNavOverflow();
   els.year.textContent = String(new Date().getFullYear());
   const initialHash = decodeHashId(location.hash);
   if (findNavLink(initialHash)) {
@@ -116,6 +119,7 @@ function bindEvents() {
   for (const field of [els.password, els.title, els.url, els.icon]) {
     field.addEventListener('input', () => {
       field.removeAttribute('aria-invalid');
+      linkFormError(field, false);
       if (els.formMessage.textContent) {
         showFormMessage('');
       }
@@ -162,6 +166,7 @@ function bindEvents() {
 
   window.addEventListener('hashchange', () => resolveActiveSection());
   window.addEventListener('resize', () => {
+    updateNavOverflow();
     const activeLink = els.nav.querySelector('a.active');
     if (activeLink) revealNavLink(activeLink);
   }, { passive: true });
@@ -224,11 +229,17 @@ function setStatus(text, { isError = false, loading = false } = {}) {
   els.statusText.textContent = text;
   els.status.classList.toggle('is-error', isError);
   els.status.classList.toggle('is-loading', loading);
+  if (loading) {
+    els.status.removeAttribute('role');
+  } else {
+    els.status.setAttribute('role', isError ? 'alert' : 'status');
+  }
   els.status.hidden = false;
 }
 
 function clearStatus() {
   els.status.hidden = true;
+  els.status.removeAttribute('role');
 }
 
 function renderLinks() {
@@ -270,6 +281,7 @@ function renderLinks() {
     (sum, section) => sum + groups.get(section.id).length,
     0,
   );
+  updateNavOverflow();
   if (totalRenderedLinks === 0) {
     updateEmptyStatus();
   }
@@ -468,12 +480,13 @@ async function sendRequest(method, payload, successMessage) {
 
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
+      const message = data.error || `请求失败（${response.status}）`;
       if (response.status === 401) {
         state.password = '';
-        els.password.setAttribute('aria-invalid', 'true');
-        els.password.focus();
+        markInvalid(els.password, message);
+        return;
       }
-      throw new Error(data.error || `请求失败（${response.status}）`);
+      throw new Error(message);
     }
 
     state.password = payload.password;
@@ -497,14 +510,25 @@ function setBusy(busy) {
   }
 }
 
+function linkFormError(field, shown) {
+  const ids = (field.getAttribute('aria-describedby') || '')
+    .split(/\s+/)
+    .filter((id) => id && id !== 'form-message');
+  if (shown) ids.push('form-message');
+  if (ids.length) field.setAttribute('aria-describedby', ids.join(' '));
+  else field.removeAttribute('aria-describedby');
+}
+
 function clearValidationState() {
   for (const field of [els.password, els.title, els.url, els.icon]) {
     field.removeAttribute('aria-invalid');
+    linkFormError(field, false);
   }
 }
 
 function markInvalid(field, message) {
   field.setAttribute('aria-invalid', 'true');
+  linkFormError(field, true);
   showFormMessage(message);
   field.focus();
 }
@@ -514,11 +538,45 @@ function showFormMessage(message) {
 }
 
 function showToast(message) {
+  clearTimeout(toastTimer);
+  clearTimeout(toastClearTimer);
   els.toast.textContent = message;
   els.toast.classList.add('show');
 
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => els.toast.classList.remove('show'), 2800);
+  toastTimer = setTimeout(() => {
+    els.toast.classList.remove('show');
+    toastClearTimer = setTimeout(() => {
+      if (!els.toast.classList.contains('show')) {
+        els.toast.textContent = '';
+      }
+    }, 250);
+  }, 2800);
+}
+
+function observeNavOverflow() {
+  const supportsScrollTimeline =
+    typeof CSS !== 'undefined' &&
+    typeof CSS.supports === 'function' &&
+    CSS.supports('animation-timeline', 'scroll()');
+  if (supportsScrollTimeline) return;
+
+  let ticking = false;
+  const update = () => {
+    ticking = false;
+    const offset = Math.abs(els.nav.scrollLeft || 0);
+    const maxScroll = els.nav.scrollWidth - els.nav.clientWidth;
+    const hasOverflow = maxScroll > 1;
+    els.nav.classList.toggle('more-start', hasOverflow && offset > 1);
+    els.nav.classList.toggle('more-end', hasOverflow && offset < maxScroll - 1);
+  };
+
+  updateNavOverflow = update;
+  els.nav.addEventListener('scroll', () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(update);
+  }, { passive: true });
+  update();
 }
 
 function firstVisibleCategory() {

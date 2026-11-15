@@ -27,7 +27,7 @@
   </nav>
 
   <main id="main" tabindex="-1">
-    <div id="load-status" class="status is-loading" role="status" aria-live="polite">
+    <div id="load-status" class="status is-loading">
       <span class="spinner" aria-hidden="true"></span>
       <span id="status-text">正在加载链接…</span>
       <button id="retry" type="button" class="btn btn-ghost btn-small" hidden>重试</button>
@@ -94,29 +94,29 @@
 
       <p id="dialog-summary" class="dialog-summary" hidden></p>
 
-      <label class="field">
-        <span>编辑密码</span>
+      <div class="field">
+        <label for="edit-password">编辑密码</label>
         <input id="edit-password" name="password" type="password" autocomplete="current-password" placeholder="请输入 EDIT_PASSWORD">
-      </label>
+      </div>
 
       <div id="link-fields">
-        <label class="field">
-          <span>标题</span>
+        <div class="field">
+          <label for="title">标题</label>
           <input id="title" name="title" type="text" maxlength="60" autocomplete="off" placeholder="例如：Cloudflare">
-        </label>
-        <label class="field">
-          <span>网址</span>
+        </div>
+        <div class="field">
+          <label for="url">网址</label>
           <input id="url" name="url" type="text" inputmode="url" maxlength="2048" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="https://example.com">
-        </label>
-        <label class="field">
-          <span>分类</span>
+        </div>
+        <div class="field">
+          <label for="category">分类</label>
           <select id="category" name="category"></select>
-        </label>
-        <label class="field">
-          <span>图标类名</span>
+        </div>
+        <div class="field">
+          <label for="icon">图标类名</label>
           <input id="icon" name="icon" type="text" maxlength="64" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-describedby="icon-hint" placeholder="fas fa-globe">
           <small id="icon-hint" class="hint">使用 Font Awesome 类名，例如 fa-solid fa-globe，留空则使用默认图标。</small>
-        </label>
+        </div>
       </div>
 
       <p id="form-message" class="form-message" role="status"></p>
@@ -129,8 +129,8 @@
     </form>
   </dialog>
 
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="toast" class="toast" role="status"></div>
 
-  <script src="script.js"></script>
+  <script src="script.js" defer></script>
 </body>
 </html>
