@@ -2,7 +2,7 @@
 
 一个简洁、可自定义的网址导航页，基于 Cloudflare Pages 构建。收录常用站点，支持在线添加、编辑和删除链接。
 
-![WebNav Hub](https://img.186404.xyz/file/5fbf538aeded6157ac7e8.png)
+![WebNav Hub](assets/preview.png)
 
 ## 功能特点
 
@@ -24,6 +24,8 @@
 ├── script.js               # 渲染、滚动高亮与编辑交互
 ├── favicon.svg             # 站点图标
 ├── _headers                # Cloudflare Pages 安全响应头与缓存策略
+├── assets/
+│   └── preview.png         # README 页面预览图
 └── functions/
     └── api/
         └── links.js        # GET / POST / DELETE 接口与默认链接
