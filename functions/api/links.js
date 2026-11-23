@@ -552,6 +552,7 @@ function getDefaultLinks() {
     { category: 'tools', title: 'nssnap免费域名', url: 'https://nssnap.com/', icon: 'fa-solid fa-globe' },
     { category: 'tools', title: 'devs.surf 免费域名', url: 'https://devs.surf/', icon: 'fa-solid fa-water' },
     { category: 'tools', title: 'devs.li 免费域名', url: 'https://devs.li/', icon: 'fa-solid fa-code' },
+    { category: 'tools', title: 'ipv64', url: 'https://ipv64.net/', icon: 'fa-solid fa-server' },
     { category: 'tools', title: 'Zerexa Domains 免费域名', url: 'https://nic.fj.kg/', icon: 'fa-solid fa-globe' },
     { category: 'tools', title: 'PinMe', url: 'https://pinme.eth.limo/', icon: 'fa-solid fa-thumbtack' },
     { category: 'tools', title: 'Openverse', url: 'https://openverse.org/', icon: 'fa-brands fa-creative-commons' },
