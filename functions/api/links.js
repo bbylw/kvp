@@ -585,7 +585,7 @@ function getDefaultLinks() {
     { category: 'email', title: 'disroot邮箱', url: 'https://disroot.org/', icon: 'fa-solid fa-envelope-circle-check' },
     { category: 'email', title: 'ProtonMail', url: 'https://www.protonmail.com', icon: 'fa-solid fa-shield-halved' },
     { category: 'email', title: 'tinkmail企业邮箱', url: 'https://tinkmail.me/', icon: 'fa-brands fa-qq' },
-    { category: 'email', title: 'Cloudflare临时邮件', url: 'https://em.bjedu.tech/', icon: 'fa-solid fa-at' },
+    { category: 'email', title: 'tuta 邮箱', url: 'https://tuta.com/', icon: 'fa-solid fa-at' },
     { category: 'email', title: '临时教育邮箱', url: 'https://edumail.su/', icon: 'fa-solid fa-envelopes-bulk' },
   ];
 }
