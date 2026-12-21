@@ -389,7 +389,7 @@ function getDefaultLinks() {
     { category: 'ai-search', title: '千问国内版', url: 'https://www.qianwen.com/', icon: 'fa-solid fa-magnifying-glass' },
     { category: 'ai-search', title: 'chatgpt', url: 'https://chatgpt.com/', icon: 'fa-brands fa-google' },
     { category: 'ai-search', title: '豆包', url: 'https://www.doubao.com/chat/', icon: 'fa-solid fa-paw' },
-    { category: 'ai-search', title: '扣子空间', url: 'https://space.coze.cn/', icon: 'fa-solid fa-shuttle-space' },
+    { category: 'ai-search', title: 'Google Antigravity', url: 'https://antigravity.google', icon: 'fa-solid fa-rocket' },
     { category: 'ai-search', title: '通义千问', url: 'https://chat.qwen.ai/', icon: 'fa-brands fa-rocketchat' },
     { category: 'ai-search', title: 'kimi', url: 'https://kimi.moonshot.cn/', icon: 'fa-regular fa-moon' },
     { category: 'ai-search', title: '文心一言', url: 'https://yiyan.baidu.com/', icon: 'fa-solid fa-dumpster-fire' },
