@@ -392,7 +392,7 @@ function getDefaultLinks() {
     { category: 'ai-search', title: 'Google Antigravity', url: 'https://antigravity.google', icon: 'fa-solid fa-rocket' },
     { category: 'ai-search', title: '通义千问', url: 'https://chat.qwen.ai/', icon: 'fa-brands fa-rocketchat' },
     { category: 'ai-search', title: 'kimi', url: 'https://kimi.moonshot.cn/', icon: 'fa-regular fa-moon' },
-    { category: 'ai-search', title: '文心一言', url: 'https://yiyan.baidu.com/', icon: 'fa-solid fa-dumpster-fire' },
+    { category: 'ai-search', title: 'capy.ai', url: 'https://capy.ai/', icon: 'fa-solid fa-otter' },
     { category: 'ai-search', title: '腾讯混元', url: 'https://hunyuan.tencent.com/', icon: 'fa-solid fa-robot' },
     { category: 'ai-search', title: 'minimax', url: 'https://www.minimax.io/', icon: 'fa-solid fa-minimize' },
     { category: 'ai-search', title: 'z.ai', url: 'https://chat.z.ai/', icon: 'fa-solid fa-z' },
