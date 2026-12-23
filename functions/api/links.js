@@ -454,7 +454,7 @@ function getDefaultLinks() {
     { category: 'social', title: 'Reddit', url: 'https://www.reddit.com', icon: 'fa-brands fa-reddit' },
     { category: 'social', title: '油管字幕下载', url: 'https://www.downloadyoutubesubtitles.com/', icon: 'fa-brands fa-youtube' },
     { category: 'social', title: 'GitHub', url: 'https://github.com/', icon: 'fa-brands fa-github' },
-    { category: 'social', title: '油管视频下载', url: 'https://www.y2mate.com/', icon: 'fa-solid fa-download' },
+    { category: 'social', title: 'mintlify', url: 'https://www.mintlify.com/', icon: 'fa-solid fa-leaf' },
     { category: 'social', title: '视频下载', url: 'https://youtube.iiilab.com/', icon: 'fa-solid fa-download' },
     { category: 'social', title: 'suno', url: 'https://suno.com/', icon: 'fa-solid fa-music' },
     { category: 'social', title: 'Appwrite', url: 'https://appwrite.io/', icon: 'fa-solid fa-server' },
