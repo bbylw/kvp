@@ -550,6 +550,7 @@ function getDefaultLinks() {
     { category: 'tools', title: '1984免费DNS托管', url: 'https://1984.hosting/', icon: 'fa-solid fa-network-wired' },
     { category: 'tools', title: 'int.yt免费域名', url: 'https://dash.int.yt/', icon: 'fa-solid fa-globe' },
     { category: 'tools', title: 'nssnap免费域名', url: 'https://nssnap.com/', icon: 'fa-solid fa-globe' },
+    { category: 'tools', title: 'devs 免费域名', url: 'https://devs.dev/', icon: 'fa-solid fa-laptop-code' },
     { category: 'tools', title: 'devs.surf 免费域名', url: 'https://devs.surf/', icon: 'fa-solid fa-water' },
     { category: 'tools', title: 'devs.li 免费域名', url: 'https://devs.li/', icon: 'fa-solid fa-code' },
     { category: 'tools', title: 'ipv64', url: 'https://ipv64.net/', icon: 'fa-solid fa-server' },
