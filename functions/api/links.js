@@ -426,7 +426,7 @@ function getDefaultLinks() {
     { category: 'ai-search', title: 'firebase.google', url: 'https://firebase.google.com/', icon: 'fa-solid fa-code-branch' },
     { category: 'ai-search', title: 'Google Flow', url: 'https://flow.google.com/', icon: 'fa-brands fa-google-plus' },
     { category: 'ai-search', title: '404s.design', url: 'https://www.404s.design/', icon: 'fa-solid fa-code' },
-    { category: 'ai-search', title: 'streamlake.ai', url: 'https://www.streamlake.ai/', icon: 'fa-solid fa-code' },
+    { category: 'ai-search', title: 'freecode', url: 'https://freecode.sh/', icon: 'fa-solid fa-terminal' },
     { category: 'ai-search', title: 'freebuff', url: 'https://freebuff.com/', icon: 'fa-solid fa-robot' },
     { category: 'ai-search', title: 'ampcode', url: 'https://ampcode.com/', icon: 'fa-solid fa-code' },
     { category: 'ai-search', title: 'DeepAI', url: 'https://deepai.org/', icon: 'fa-solid fa-brain' },
