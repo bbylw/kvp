@@ -410,7 +410,7 @@ function getDefaultLinks() {
     { category: 'ai-search', title: 'skills', url: 'https://www.skills.sh/', icon: 'fa-solid fa-key' },
     { category: 'ai-search', title: 'ollama', url: 'https://ollama.com/', icon: 'fa-brands fa-rocketchat' },
     { category: 'ai-search', title: 'zenmux', url: 'https://zenmux.ai/', icon: 'fa-solid fa-mask' },
-    { category: 'ai-search', title: 'chutes.ai', url: 'https://chutes.ai/', icon: 'fa-solid fa-chalkboard' },
+    { category: 'ai-search', title: 'perplexity', url: 'https://www.perplexity.ai/', icon: 'fa-solid fa-asterisk' },
     { category: 'ai-search', title: 'huggingface', url: 'https://huggingface.co/', icon: 'fa-solid fa-face-rolling-eyes' },
     { category: 'ai-search', title: 'lmarena', url: 'https://lmarena.ai/', icon: 'fa-solid fa-robot' },
     { category: 'ai-search', title: 'is-agentic', url: 'https://is-agentic.com/', icon: 'fa-solid fa-robot' },
